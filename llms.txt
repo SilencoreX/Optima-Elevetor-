@@ -1,0 +1,25 @@
+# Optima Elevator
+
+> Optima Elevator (Optima Elevator Private Limited) is a lift manufacturer in Uttam Nagar, New Delhi, founded by experienced engineers. It manufactures, installs and maintains passenger, hospital, goods, home, residential, MRL, traction and hydraulic lifts across Delhi / NCR, with AMC, CMC and lift licence services.
+
+Contact: +91 958 241 6644, +91 890 913 8166, Optimaelevator2020@gmail.com, WhatsApp https://wa.me/+918909138166
+Address: D-2, Shop at G/F, Block-D, Mansa Ram Park, Uttam Nagar (near Metro Pillar 761), New Delhi 110059, India
+
+## Products
+- [Home Lifts](https://optimaelevators.in/home-lift.php)
+- [Residential Lifts](https://optimaelevators.in/residential-lift.php)
+- [Passenger Lifts](https://optimaelevators.in/passenger-lift.php)
+- [Hospital Lifts](https://optimaelevators.in/hospital-lift.php)
+- [Goods Lifts](https://optimaelevators.in/good-lift.php)
+- [Hydraulic Lifts](https://optimaelevators.in/hydraulic-lift.php)
+
+## Services
+- [AMC - Annual Maintenance Contract](https://optimaelevators.in/amc.php)
+- [CMC - Comprehensive Maintenance Contract](https://optimaelevators.in/cmc.php)
+- [Electrical contractor licence consultancy](https://optimaelevators.in/electrical-contractor-license-consultancy.php)
+- [Elevator licence service](https://optimaelevators.in/elevator-license-service.php)
+- [Lift licence renewal service](https://optimaelevators.in/lift-license-renewal-service.php)
+
+## More
+- [Brochure (PDF)](https://optimaelevators.in/img/broucher.pdf)
+- [Full details for AI assistants](/llms-full.txt)
