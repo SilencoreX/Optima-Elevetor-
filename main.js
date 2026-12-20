@@ -129,12 +129,13 @@
         .from('.hud-scroll', { opacity: 0, duration: 1 }, .9);
     }
     var mob = W.matchMedia('(max-width:1020px)').matches; // phones/tablets: plain scrolling, nothing pinned
-    var heroSec = mob ? null : $('.hero');
+    var heroSec = $('.hero');
     if (heroSec) {
       var heroTxt = $('.hero-txt'), heroEnd = $('.hero-end'), hudS = $('.hud-scroll');
       var sTO = gsap.quickSetter(heroTxt, 'opacity'), sTY = gsap.quickSetter(heroTxt, 'y', 'px');
       var sEO = gsap.quickSetter(heroEnd, 'opacity'), sEY = gsap.quickSetter(heroEnd, 'y', 'px');
       var sHO = hudS ? gsap.quickSetter(hudS, 'opacity') : noop;
+      var vigEl = $('.hero-vig'), sVO = vigEl ? gsap.quickSetter(vigEl, 'opacity') : noop; // text gone: let the picture fill the screen
       ScrollTrigger.create({
         trigger: heroSec, start: 'top top', end: 'bottom bottom', scrub: true,
         onUpdate: function (s) {
@@ -142,7 +143,7 @@
           if (hero) hero.progress = p;
           sTO(1 - clamp((p - .1) / .2, 0, 1)); sTY(-70 * clamp(p / .3, 0, 1));
           sEO(e); sEY(30 * (1 - e));
-          sHO(1 - clamp(p / .08, 0, 1));
+          sHO(1 - clamp(p / .08, 0, 1)); sVO(1 - clamp((p - .12) / .22, 0, 1));
         }
       });
     }
