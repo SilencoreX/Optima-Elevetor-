@@ -49,4 +49,4 @@ Allow: /
 User-agent: DuckAssistBot
 Allow: /
 
-Sitemap: https://optimaelevators.in/sitemap.xml
+Sitemap: https://silencorex.github.io/Optima-Elevetor-/sitemap.xml

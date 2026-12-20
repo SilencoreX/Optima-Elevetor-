@@ -126,7 +126,6 @@
         .from('.hero-txt .cta > *', { opacity: 0, y: 22, duration: .8, stagger: .1 }, .55)
         .from('.hero-txt .mini li', { opacity: 0, y: 16, duration: .7, stagger: .08 }, .75)
         .from('header#top', { yPercent: -120, opacity: 0, duration: 1, clearProps: 'transform,opacity' }, .3)
-        .from('.wa', { scale: 0, duration: .7, ease: 'back.out(2)', clearProps: 'transform' }, 1.1)
         .from('.hud-scroll', { opacity: 0, duration: 1 }, .9);
     }
     var heroSec = $('.hero');
@@ -232,6 +231,7 @@
         var y = s.scroll(), d = y - lastY;
         if (Math.abs(d) > 6) { head.classList.toggle('hide', d > 0 && y > 240 && !mn.classList.contains('open')); lastY = y; }
         pgSet(s.progress);
+        H.classList.toggle('past-top', y > 120);
       }
     });
     $$('main section[id]').forEach(function (sec) {
@@ -274,8 +274,7 @@
     function calcPts() {
       var y = W.scrollY, vh = W.innerHeight;
       pts = $$('section.sec:not(.tight), footer').map(function (e) { return e.getBoundingClientRect().top + y; });
-      var how = $('#how'); if (how) pts.push(how.getBoundingClientRect().top + y);
-      pinned = [heroSec, how].filter(Boolean).map(function (e) { var t = e.getBoundingClientRect().top + y; return [t - 2, t + e.offsetHeight - vh]; });
+      pinned = [heroSec].filter(Boolean).map(function (e) { var t = e.getBoundingClientRect().top + y; return [t - 2, t + e.offsetHeight - vh]; });
     }
     function snap() {
       if (!lenis || H.classList.contains('is-loading') || H.classList.contains('menu-open') || D.hidden) return;
@@ -404,7 +403,7 @@
         if (!drag) return;
         var now = performance.now(), prevA = a;
         moved = Math.max(moved, Math.abs(e.clientX - drag.x));
-        a = drag.a - ((e.clientX - drag.x) / w) * n * 1.1; goal = a;
+        a = drag.a + ((e.clientX - drag.x) / w) * n * 1.1; goal = a;
         var dt = Math.max(1, now - drag.t) / 16.7; v = v * .5 + ((a - prevA) / dt) * .5;
         drag.t = now; lastMove = now;
       });
@@ -427,9 +426,7 @@
     var sc = $('#seqc'), seqFit = noop;
     if (sc) {
       var N = 24, sctx = sc.getContext('2d'), sheets = null, sLoading = false, sVis = false, cp = 0, tp = 0, skey = '';
-      var steps = $$('.seq-steps li'), prog = $('.seq-prog i'), cur0 = -1;
-      var progSet = gsap.quickSetter(prog, 'scaleY');
-      gsap.set(prog, { scaleY: 0, transformOrigin: 'top' });
+      var steps = $$('.seq-steps li'), cur0 = -1;
       function put(i, alpha) {
         var im = sheets && sheets[i < 12 ? 0 : 1];
         if (!im || !im.naturalWidth) return false;
@@ -462,17 +459,13 @@
       new IntersectionObserver(function (es) { sVis = es[es.length - 1].isIntersecting; if (sVis) sload(); }, { rootMargin: '1400px' }).observe(sc);
       new IntersectionObserver(function (es) { if (!es[es.length - 1].isIntersecting && !sLoading) { sheets = null; skey = ''; } }, { rootMargin: '3600px' }).observe(sc);
       seqFit = sfit; sfit();
+      if (steps[0]) steps[0].classList.add('on');
       ScrollTrigger.create({
-        trigger: '#how', start: 'top top', end: 'bottom bottom', scrub: true,
+        trigger: '.seq-steps', start: 'top 72%', end: 'bottom 38%', scrub: true,
         onUpdate: function (s) {
-          tp = s.progress; progSet(tp);
-          var k = Math.min(3, Math.floor(tp * 4));
-          if (k !== cur0) {
-            steps.forEach(function (li, i) {
-              gsap.to(li, { opacity: i === k ? 1 : 0, y: i === k ? 0 : (i < k ? -18 : 18), duration: .55, ease: 'power3.out', overwrite: true });
-            });
-            cur0 = k;
-          }
+          tp = s.progress;
+          var k = Math.min(steps.length - 1, Math.floor(tp * steps.length));
+          if (k !== cur0) { steps.forEach(function (li, i) { li.classList.toggle('on', i === k); }); cur0 = k; }
         }
       });
       var tpSeen = -1, tpAt = 0;
