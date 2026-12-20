@@ -1,4 +1,4 @@
-/* Optima Elevator — motion layer: loader, smart scroll, hero 3D driver, cursor, frame players */
+/* build v4 — Optima Elevator — motion layer: loader, smart scroll, hero 3D driver, cursor, frame players */
 (function () {
   'use strict';
   var D = document, H = D.documentElement, W = window;
@@ -22,7 +22,7 @@
   H.classList.add('js');
   if (!H.classList.contains('is-loading')) H.classList.add('is-loading');
   if (!fine) H.classList.add('touch');
-  if (SNAP) H.classList.add('snap');
+  if (SNAP && fine) H.classList.add('snap');
   if (fine && !reduce) H.classList.add('has-cur');
 
   function boot() {
@@ -128,7 +128,8 @@
         .from('header#top', { yPercent: -120, opacity: 0, duration: 1, clearProps: 'transform,opacity' }, .3)
         .from('.hud-scroll', { opacity: 0, duration: 1 }, .9);
     }
-    var heroSec = $('.hero');
+    var mob = W.matchMedia('(max-width:1020px)').matches; // phones/tablets: plain scrolling, nothing pinned
+    var heroSec = mob ? null : $('.hero');
     if (heroSec) {
       var heroTxt = $('.hero-txt'), heroEnd = $('.hero-end'), hudS = $('.hud-scroll');
       var sTO = gsap.quickSetter(heroTxt, 'opacity'), sTY = gsap.quickSetter(heroTxt, 'y', 'px');
@@ -460,7 +461,10 @@
       new IntersectionObserver(function (es) { if (!es[es.length - 1].isIntersecting && !sLoading) { sheets = null; skey = ''; } }, { rootMargin: '3600px' }).observe(sc);
       seqFit = sfit; sfit();
       if (steps[0]) steps[0].classList.add('on');
-      ScrollTrigger.create({
+      ScrollTrigger.create(mob ? {
+        trigger: sc, start: 'top 88%', end: 'bottom 12%', scrub: true, // plays while the picture crosses the screen
+        onUpdate: function (s) { tp = s.progress; }
+      } : {
         trigger: '.seq-steps', start: 'top 72%', end: 'bottom 38%', scrub: true,
         onUpdate: function (s) {
           tp = s.progress;

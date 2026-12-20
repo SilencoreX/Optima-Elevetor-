@@ -1,3 +1,4 @@
+/* build v4 — clean light theme, sticky film */
 @font-face{font-family:'Outfit';font-weight:400;font-style:normal;font-display:swap;src:url(outfit-latin-400-normal.woff2) format('woff2')}
 @font-face{font-family:'Outfit';font-weight:500;font-style:normal;font-display:swap;src:url(outfit-latin-500-normal.woff2) format('woff2')}
 @font-face{font-family:'Outfit';font-weight:600;font-style:normal;font-display:swap;src:url(outfit-latin-600-normal.woff2) format('woff2')}
@@ -225,22 +226,23 @@ footer{position:relative;padding:80px 0 calc(28px + env(safe-area-inset-bottom,0
 .sec{padding:72px 0}.sec.tight{padding:20px 0}
 h2{font-size:clamp(1.85rem,7.4vw,2.5rem)}
 .hd2{flex-direction:column;align-items:flex-start;gap:14px;margin-bottom:34px}.hd2>p{max-width:none}
-.hero{height:210vh}
-.hero-stage{bottom:auto;height:46svh}
+.hero{height:auto}
+.hero-pin{position:relative;height:auto;overflow:visible}
+.hero-stage{position:relative;inset:auto;height:50svh;min-height:300px}
+.hero-end{display:none}
 .hero-vig{background:linear-gradient(0deg,var(--bg),transparent 20%),linear-gradient(180deg,rgba(246,243,237,.5),transparent 22%)}
-.hero-txt{bottom:5svh;left:5vw;right:5vw;max-width:none}
+.hero-txt{position:relative;left:auto;bottom:auto;padding:22px 5vw 56px;max-width:none}
 .hero-txt h1{font-size:clamp(2rem,9vw,2.7rem);margin:12px 0 14px}
 .hero-txt .lead{font-size:.96rem;line-height:1.55;margin-bottom:20px}
 .mini{display:none}
-.hero-end{bottom:8svh}
 .hud-scroll,.prev{display:none}
 .reveal{aspect-ratio:1/1}
 .seq-top{margin-bottom:18px}.seq-top h2{font-size:clamp(1.6rem,6.6vw,2.1rem);margin-top:8px}
 .seq-grid{grid-template-columns:1fr;gap:0}
-.seq-media{position:sticky;top:0;z-index:5;order:0;background:var(--bg);padding:74px 0 12px}
-#seqc{height:clamp(170px,27svh,250px);border-radius:20px;box-shadow:none}
+.seq-media{position:relative;top:auto;order:0;padding:0 0 22px}
+#seqc{height:clamp(190px,30svh,260px);border-radius:20px;box-shadow:none}
 .seq-steps{order:1}
-.seq-steps li{min-height:40svh;padding:0 2px}
+.seq-steps li{min-height:0;opacity:1;padding:0 2px 26px}
 .seq-steps h3{font-size:1.35rem}.seq-steps p{font-size:.98rem}
 .pc-3d{aspect-ratio:1/1.02}
 .dda{padding:48px 6%}
@@ -254,6 +256,4 @@ h2{font-size:clamp(1.85rem,7.4vw,2.5rem)}
 }
 /* phones: no blur layers over moving content, and a soft snap to section starts */
 @media(hover:none){.cur,.spot{display:none!important}.pc,.wc{box-shadow:none}}
-html.touch.snap{scroll-snap-type:y proximity}
-html.touch.snap section.sec:not(.tight),html.touch.snap #how,html.touch.snap footer{scroll-snap-align:start}
 @media(prefers-reduced-motion:reduce){html.js .rv,html.js .split .ln>span{opacity:1!important;transform:none!important}*{animation:none!important;transition-duration:.01ms!important}}
