@@ -38,7 +38,7 @@
 <link rel="preload" href="outfit-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="hero_poster.webp">
 <link rel="preload" href="hero.glb" as="fetch" crossorigin>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 
 <!-- Structured data for search engines, AI search and LLM answer engines -->
 <script type="application/ld+json">
@@ -195,10 +195,10 @@
  <div class="w">
   <div class="seq-top"><span class="k">Ride the tower</span><h2 class="split"><span class="ln"><span>Pick a floor.</span></span> <span class="ln"><span><em>Feel the ride.</em></span></span></h2></div>
   <div class="tw-stage"><canvas id="tw3d" role="img" aria-label="Interactive 3D glass tower with a moving panoramic lift"></canvas>
-   <div class="tw-hud" aria-live="polite"><b id="twf">G</b><span id="twd"></span></div>
-   <div class="tw-view" id="twv" role="group" aria-label="Camera"><button type="button" data-v="0" class="on">Outside</button><button type="button" data-v="1">Inside</button></div>
-   <p class="tw-hint" id="twh">Drag sideways to turn the tower.</p>
+   <div class="tw-hud" aria-live="polite"><b id="twf">G</b><span id="twd"></span><small><i id="tws">0.0</i> m/s</small></div>
+   <div class="tw-view" id="twv" role="group" aria-label="Camera"><button type="button" data-v="0" class="on">Tower</button><button type="button" data-v="1">Street</button><button type="button" data-v="2">Inside</button><button type="button" data-v="3">Machine</button></div>
   </div>
+  <p class="tw-hint" id="twh">Drag sideways to turn the tower.</p>
   <div class="tw-ctl">
    <div class="tw-row"><span class="tw-l">Go to floor</span><div class="tw-chips" id="twfl"><button type="button" data-f="0">G</button><button type="button" data-f="6">6</button><button type="button" data-f="12">12</button><button type="button" data-f="18">18</button><button type="button" data-f="22">22</button></div></div>
    <div class="tw-row"><span class="tw-l">Cabin finish</span><div class="tw-sw" id="twfi"><button type="button" data-i="0" style="--c:#d9b77a" aria-label="Champagne"></button><button type="button" data-i="1" style="--c:#c3c8d0" aria-label="Steel"></button><button type="button" data-i="2" style="--c:#5c3b25" aria-label="Walnut"></button><button type="button" data-i="3" style="--c:#17191d" aria-label="Black"></button></div></div>
@@ -330,6 +330,6 @@
 <script src="lenis.min.js"></script>
 <script src="main.js?v=5"></script>
 <script src="hero3d.js?v=4" defer></script>
-<script src="tower3d.js?v=5" defer></script>
+<script src="tower3d.js?v=6" defer></script>
 </body>
 </html>
