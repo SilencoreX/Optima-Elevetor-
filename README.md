@@ -23,7 +23,7 @@ Any static host works (GitHub Pages, Netlify, cPanel). Opened straight from disk
 | `turn-passenger/hospital/goods/hydraulic.webp` | 360° product turntables (16 Blender frames per sprite sheet) |
 | `seq-a.webp`, `seq-b.webp` | scroll film "how a traction lift moves" (24 Blender frames, 12 per sheet) |
 | `hero_poster.webp`, `about.webp`, `cop.webp`, `dda.webp`, `svc1-3.webp`, `og.jpg`, `logo.jpg` | Blender stills and logo |
-| `*.woff2` | Outfit + Instrument Serif fonts, self-hosted |
+| `*.woff2` | Outfit font (3 weights), self-hosted |
 | `llms.txt`, `llms-full.txt` | plain-text company summary for AI assistants |
 | `robots.txt`, `sitemap.xml` | crawlers, including AI crawlers, allowed |
 | `lib.py`, `parts.py`, `hero.py`, `renders.py` | Blender source (not used by the website) |
@@ -49,3 +49,9 @@ python3 renders.py stills        # also: turn_passenger | turn_hospital | turn_g
 python3 hero.py glb                      # hero.glb ;  hero.py poster -> hero poster
 ```
 Paths inside the scripts point to `/home/claude/web3d`; change them to your folder.
+
+
+## Scroll feel (v3)
+- Desktop: Lenis smooth scroll + soft snap (a section glides into place when you stop near its top). Phones: native momentum + CSS `scroll-snap proximity`.
+- To turn the snap off: in `main.js` set `var SNAP = true;` to `false`.
+- Product lifts do not auto-rotate: move the mouse across a card, or drag sideways on touch.

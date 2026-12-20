@@ -1,40 +1,53 @@
-/* Optima Elevator — motion layer: loader, smooth scroll, hero 3D driver, cursor, scroll effects */
+/* Optima Elevator — motion layer: loader, smart scroll, hero 3D driver, cursor, frame players */
 (function () {
   'use strict';
   var D = document, H = D.documentElement, W = window;
   var $ = function (s, c) { return (c || D).querySelector(s); };
   var $$ = function (s, c) { return [].slice.call((c || D).querySelectorAll(s)); };
   var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+  var noop = function () {};
   var reduce = W.matchMedia('(prefers-reduced-motion:reduce)').matches;
   var fine = W.matchMedia('(hover:hover) and (pointer:fine)').matches;
   var narrow = W.matchMedia('(max-width:1020px)').matches;
-  var lite = narrow || (navigator.deviceMemory && navigator.deviceMemory <= 2);
+  var lite = narrow || !fine || (navigator.deviceMemory && navigator.deviceMemory <= 2);
+
+  // Soft section snap. Desktop: sections glide into place when scrolling stops near them.
+  // Touch: CSS scroll-snap "proximity" (see style.css). Set to false to turn both off.
+  var SNAP = true;
+
+  // every refresh starts at the top, so the loader always hands over to the hero (no jump)
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  W.scrollTo(0, 0);
 
   H.classList.add('js');
   if (!H.classList.contains('is-loading')) H.classList.add('is-loading');
+  if (!fine) H.classList.add('touch');
+  if (SNAP) H.classList.add('snap');
   if (fine && !reduce) H.classList.add('has-cur');
 
   function boot() {
     if (!W.gsap || !W.ScrollTrigger) { // libraries missing: show page as plain HTML
-      H.classList.remove('js', 'is-loading', 'has-cur');
+      H.classList.remove('js', 'is-loading', 'has-cur', 'snap');
       var l = $('#loader'); if (l) l.remove();
       return;
     }
     gsap.registerPlugin(ScrollTrigger);
-    var lenis = null;
+    ScrollTrigger.config({ ignoreMobileResize: true }); // phone address bar must not re-measure the page
 
-    /* ---------- smooth scroll ---------- */
-    if (W.Lenis && !reduce) {
-      lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.95, smoothWheel: true });
+    /* ---------- smooth scroll (mouse / trackpad only; phones keep native momentum) ---------- */
+    var lenis = null;
+    if (W.Lenis && fine && !reduce) {
+      lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 1, smoothWheel: true });
       lenis.on('scroll', ScrollTrigger.update);
       gsap.ticker.add(function (t) { lenis.raf(t * 1000); });
       gsap.ticker.lagSmoothing(0);
       lenis.stop(); // until the loader ends
     }
+    var easeOut = function (t) { return 1 - Math.pow(1 - t, 4); };
     function goTo(target, opt) {
-      if (lenis) lenis.scrollTo(target, opt || { duration: 1.6, easing: function (t) { return 1 - Math.pow(1 - t, 4); } });
-      else if (typeof target === 'number') W.scrollTo(0, target);
-      else target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+      if (lenis) lenis.scrollTo(target, opt || { duration: 1.4, easing: easeOut });
+      else if (typeof target === 'number') W.scrollTo({ top: target, behavior: reduce ? 'auto' : 'smooth' });
+      else target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
     }
 
     /* ---------- hero 3D ---------- */
@@ -55,18 +68,19 @@
     var loader = $('#loader');
     var floors = ['G', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
     var L = { v: 0 }, loaderDone = false;
+    var ldNum = loader && $('.ld-num', loader), ldFloor = loader && $('.ld-floor', loader), ldBar = loader && $('.ld-bar i', loader);
     function setNum() {
       var n = Math.round(L.v * 100);
-      $('.ld-num', loader).textContent = ('00' + n).slice(-3);
-      $('.ld-floor', loader).textContent = floors[Math.min(12, Math.floor(L.v * 12.99))];
-      gsap.set($('.ld-bar i', loader), { scaleX: L.v, transformOrigin: '0 50%' });
+      ldNum.textContent = ('00' + n).slice(-3);
+      ldFloor.textContent = floors[Math.min(12, Math.floor(L.v * 12.99))];
+      ldBar.style.transform = 'scaleX(' + L.v + ')';
     }
     function endLoader() {
       if (loaderDone) return; loaderDone = true;
       var tl = gsap.timeline({ onComplete: afterLoader });
-      tl.to($('.ld-core', loader), { opacity: 0, y: -30, duration: .5, ease: 'power2.in' })
-        .to($('.ld-l', loader), { xPercent: -101, duration: 1.15, ease: 'expo.inOut' }, '>-.05')
-        .to($('.ld-r', loader), { xPercent: 101, duration: 1.15, ease: 'expo.inOut' }, '<')
+      tl.to($('.ld-core', loader), { opacity: 0, y: -24, duration: .45, ease: 'power2.in' })
+        .to($('.ld-l', loader), { xPercent: -101, duration: 1.1, ease: 'expo.inOut' }, '>-.05')
+        .to($('.ld-r', loader), { xPercent: 101, duration: 1.1, ease: 'expo.inOut' }, '<')
         .call(heroIntro, null, '<.25')
         .set(loader, { display: 'none' });
     }
@@ -74,6 +88,7 @@
       H.classList.remove('is-loading');
       if (lenis) lenis.start();
       ScrollTrigger.refresh();
+      calcPts();
     }
     if (loader && !reduce) {
       gsap.set($$('.ld-door', loader), { xPercent: 0 });
@@ -82,11 +97,11 @@
       intro.to($$('.ld-w em', loader), { opacity: 1, y: 0, filter: 'blur(0px)', duration: .9, stagger: .09, ease: 'power3.out' }, .15)
            .to($('.ld-brand small', loader), { opacity: 1, duration: .8 }, .9);
       gsap.fromTo(cab, { y: 0 }, { y: -86, duration: 1.7, ease: 'sine.inOut', repeat: -1, yoyo: true });
-      // fake-but-honest progress: climbs to 88% on its own, the rest waits for the 3D hero
+      // progress climbs to 88% on its own; the rest waits for the 3D hero
       gsap.to(L, { v: .88, duration: 2.4, ease: 'power2.out', onUpdate: setNum });
       var minTime = false, t0 = performance.now();
-      gsap.delayedCall(2.6, function () { minTime = true; check(); });
-      startHero();
+      gsap.delayedCall(2.4, function () { minTime = true; check(); });
+      gsap.delayedCall(.35, startHero); // let the loader paint its first frames before the heavy 3D setup
       if (hero) hero.onProgress = function (p) { if (!loaderDone) L.v = Math.max(L.v, Math.min(.88, p * .88)); };
       var check = function () {
         if (!minTime) return;
@@ -105,72 +120,74 @@
     /* ---------- hero intro + scroll driver ---------- */
     function heroIntro() {
       var tl = gsap.timeline({ defaults: { ease: 'power4.out' } });
-      tl.to('.hero-txt .split .ln>span', { y: 0, duration: 1.25, stagger: .13 }, 0)
-        .from('.hero-txt .k', { opacity: 0, y: 20, duration: .8 }, .1)
-        .from('.hero-txt .lead', { opacity: 0, y: 26, duration: .9 }, .45)
-        .from('.hero-txt .cta > *', { opacity: 0, y: 26, duration: .8, stagger: .1 }, .6)
-        .from('.hero-txt .mini li', { opacity: 0, y: 20, duration: .7, stagger: .08 }, .8)
-        .from('header#top', { yPercent: -120, opacity: 0, duration: 1 }, .3)
-        .from('.wa', { scale: 0, duration: .7, ease: 'back.out(2)' }, 1.1)
-        .from('.hud-fl,.hud-tag,.hud-scroll', { opacity: 0, duration: 1 }, .9);
+      tl.to('.hero-txt .split .ln>span', { y: 0, duration: 1.2, stagger: .12 }, 0)
+        .from('.hero-txt .k', { opacity: 0, y: 16, duration: .8 }, .1)
+        .from('.hero-txt .lead', { opacity: 0, y: 22, duration: .9 }, .4)
+        .from('.hero-txt .cta > *', { opacity: 0, y: 22, duration: .8, stagger: .1 }, .55)
+        .from('.hero-txt .mini li', { opacity: 0, y: 16, duration: .7, stagger: .08 }, .75)
+        .from('header#top', { yPercent: -120, opacity: 0, duration: 1, clearProps: 'transform,opacity' }, .3)
+        .from('.wa', { scale: 0, duration: .7, ease: 'back.out(2)', clearProps: 'transform' }, 1.1)
+        .from('.hud-scroll', { opacity: 0, duration: 1 }, .9);
     }
-    // hero lines must not be handled by the generic split reveal
-    var hudFloor = $('#hudFloor');
     var heroSec = $('.hero');
     if (heroSec) {
+      var heroTxt = $('.hero-txt'), heroEnd = $('.hero-end'), hudS = $('.hud-scroll');
+      var sTO = gsap.quickSetter(heroTxt, 'opacity'), sTY = gsap.quickSetter(heroTxt, 'y', 'px');
+      var sEO = gsap.quickSetter(heroEnd, 'opacity'), sEY = gsap.quickSetter(heroEnd, 'y', 'px');
+      var sHO = hudS ? gsap.quickSetter(hudS, 'opacity') : noop;
       ScrollTrigger.create({
         trigger: heroSec, start: 'top top', end: 'bottom bottom', scrub: true,
         onUpdate: function (s) {
-          var p = s.progress;
+          var p = s.progress, e = clamp((p - .78) / .14, 0, 1);
           if (hero) hero.progress = p;
-          gsap.set('.hero-txt', { opacity: 1 - clamp((p - .1) / .2, 0, 1), y: -70 * clamp(p / .3, 0, 1) });
-          gsap.set('.hero-end', { opacity: clamp((p - .78) / .14, 0, 1), y: 30 * (1 - clamp((p - .78) / .14, 0, 1)) });
-          gsap.set('.hud-scroll,.hud-tag', { opacity: 1 - clamp(p / .08, 0, 1) });
-          if (hudFloor) hudFloor.textContent = String(1 + Math.round(p * 11));
+          sTO(1 - clamp((p - .1) / .2, 0, 1)); sTY(-70 * clamp(p / .3, 0, 1));
+          sEO(e); sEY(30 * (1 - e));
+          sHO(1 - clamp(p / .08, 0, 1));
         }
       });
     }
 
-    /* ---------- generic reveals ---------- */
+    /* ---------- reveals ---------- */
     $$('.split').forEach(function (el) {
       if (el.closest('.hero')) return;
       ScrollTrigger.create({
-        trigger: el, start: 'top 86%', once: true,
-        onEnter: function () { gsap.to($$('.ln>span', el), { y: 0, duration: 1.1, stagger: .1, ease: 'power4.out' }); }
+        trigger: el, start: 'top 92%', once: true,
+        onEnter: function () { gsap.to($$('.ln>span', el), { y: 0, duration: 1, stagger: .09, ease: 'power4.out' }); }
       });
     });
     var rvs = $$('.rv').filter(function (e) { return !e.closest('.hero'); });
     ScrollTrigger.batch(rvs, {
-      start: 'top 90%', once: true,
-      onEnter: function (b) { gsap.to(b, { opacity: 1, y: 0, duration: 1, stagger: .09, ease: 'power3.out', overwrite: true }); }
+      start: 'top 94%', once: true,
+      onEnter: function (b) { gsap.to(b, { opacity: 1, y: 0, duration: .85, stagger: .07, ease: 'power3.out', overwrite: true }); }
     });
-    if (!rvs.length) ScrollTrigger.refresh();
 
-    $$('.par').forEach(function (img) {
-      var amp = Math.min(parseFloat(img.getAttribute('data-s') || '.06') * 100, 5);
-      gsap.fromTo(img, { yPercent: -amp }, {
-        yPercent: amp, ease: 'none',
-        scrollTrigger: { trigger: img.parentNode, start: 'top bottom', end: 'bottom top', scrub: true }
+    if (fine && !reduce) { // parallax + image reveal: mouse devices only (clip-path scrubbing is costly on phones)
+      $$('.par').forEach(function (img) {
+        var amp = Math.min(parseFloat(img.getAttribute('data-s') || '.06') * 100, 5);
+        gsap.fromTo(img, { yPercent: -amp }, {
+          yPercent: amp, ease: 'none',
+          scrollTrigger: { trigger: img.parentNode, start: 'top bottom', end: 'bottom top', scrub: true }
+        });
       });
-    });
-    $$('.reveal').forEach(function (el) {
-      gsap.fromTo(el, { clipPath: 'inset(14% 8% 14% 8% round 32px)' }, {
-        clipPath: 'inset(0% 0% 0% 0% round 32px)', ease: 'none',
-        scrollTrigger: { trigger: el, start: 'top 95%', end: 'top 45%', scrub: true }
+      $$('.reveal').forEach(function (el) {
+        gsap.fromTo(el, { clipPath: 'inset(10% 6% 10% 6% round 28px)' }, {
+          clipPath: 'inset(0% 0% 0% 0% round 28px)', ease: 'none',
+          scrollTrigger: { trigger: el, start: 'top 95%', end: 'top 50%', scrub: true }
+        });
       });
-    });
+    }
 
     $$('[data-c]').forEach(function (el) {
       var end = parseFloat(el.getAttribute('data-c')), suf = el.getAttribute('data-s') || '', o = { v: 0 };
       ScrollTrigger.create({
-        trigger: el, start: 'top 92%', once: true,
+        trigger: el, start: 'top 94%', once: true,
         onEnter: function () {
-          gsap.to(o, { v: end, duration: 1.8, ease: 'power2.out', onUpdate: function () { el.textContent = Math.round(o.v) + suf; } });
+          gsap.to(o, { v: end, duration: 1.6, ease: 'power2.out', onUpdate: function () { el.textContent = Math.round(o.v) + suf; } });
         }
       });
     });
 
-    // statement: words light up while scrolling
+    // statement: words light up while scrolling (only the changed words are touched)
     var st = $('#st');
     if (st) {
       var words = [];
@@ -187,42 +204,34 @@
           } else if (n.nodeType === 1) wrap(n, hl || n.classList.contains('hl'));
         });
       })(st, false);
-      var last = -1;
+      var last = 0;
       ScrollTrigger.create({
-        trigger: st, start: 'top 80%', end: 'bottom 42%', scrub: true,
+        trigger: st, start: 'top 82%', end: 'bottom 50%', scrub: true,
         onUpdate: function (s) {
           var n = Math.floor(s.progress * words.length);
-          if (n === last) return; last = n;
-          words.forEach(function (w, i) { w.classList.toggle('on', i < n); });
+          if (n === last) return;
+          for (var i = Math.min(n, last); i < Math.max(n, last); i++) words[i].classList.toggle('on', i < n);
+          last = n;
         }
       });
     }
 
-    /* ---------- marquee ---------- */
-    var mq = $('.mq > div'), mqT;
+    /* ---------- marquee (constant, calm) ---------- */
+    var mq = $('.mq > div');
     if (mq && !reduce) {
       mq.innerHTML += mq.innerHTML;
-      var loop = gsap.to(mq, { xPercent: -50, duration: 32, ease: 'none', repeat: -1 });
-      var skew = gsap.quickTo(mq, 'skewX', { duration: .4, ease: 'power3' });
-      ScrollTrigger.create({
-        trigger: '.mq', start: 'top bottom', end: 'bottom top',
-        onUpdate: function (s) {
-          var v = s.getVelocity();
-          loop.timeScale(1 + Math.abs(v) / 260 * (v < 0 ? -1 : 1) * 1);
-          skew(clamp(-v / 120, -10, 10));
-          clearTimeout(mqT); mqT = setTimeout(function () { loop.timeScale(1); skew(0); }, 150);
-        }
-      });
+      gsap.to(mq, { xPercent: -50, duration: 46, ease: 'none', repeat: -1 });
     }
 
     /* ---------- nav ---------- */
-    var head = $('header#top'), lastY = 0;
+    var head = $('header#top'), lastY = 0, mn = $('#mn'), bg = $('#bg');
+    var pgSet = gsap.quickSetter($('#pg'), 'scaleX');
     ScrollTrigger.create({
       start: 0, end: 'max',
       onUpdate: function (s) {
         var y = s.scroll(), d = y - lastY;
-        if (Math.abs(d) > 6) { head.classList.toggle('hide', d > 0 && y > 240 && !$('#mn').classList.contains('open')); lastY = y; }
-        gsap.set('#pg', { scaleX: s.progress });
+        if (Math.abs(d) > 6) { head.classList.toggle('hide', d > 0 && y > 240 && !mn.classList.contains('open')); lastY = y; }
+        pgSet(s.progress);
       }
     });
     $$('main section[id]').forEach(function (sec) {
@@ -233,50 +242,74 @@
         onToggle: function (s) { if (s.isActive) { $$('#mn a.on').forEach(function (x) { x.classList.remove('on'); }); a.classList.add('on'); } }
       });
     });
-    var mn = $('#mn'), bg = $('#bg');
     function menu(open) {
       mn.classList.toggle('open', open); bg.setAttribute('aria-expanded', open); bg.classList.toggle('is-x', open);
+      H.classList.toggle('menu-open', open);
+      if (open) head.classList.remove('hide');
       if (lenis) open ? lenis.stop() : lenis.start();
     }
     bg.addEventListener('click', function () { menu(!mn.classList.contains('open')); });
+    function closeDD() { $$('.dd.open').forEach(function (x) { x.classList.remove('open'); $('button', x).setAttribute('aria-expanded', 'false'); }); }
     $$('.dd > button').forEach(function (b) {
       b.addEventListener('click', function (e) {
         e.stopPropagation();
         var li = b.parentNode, o = !li.classList.contains('open');
-        $$('.dd.open').forEach(function (x) { x.classList.remove('open'); $('button', x).setAttribute('aria-expanded', 'false'); });
+        closeDD();
         li.classList.toggle('open', o); b.setAttribute('aria-expanded', o);
       });
     });
-    D.addEventListener('click', function () { $$('.dd.open').forEach(function (x) { x.classList.remove('open'); $('button', x).setAttribute('aria-expanded', 'false'); }); });
-    D.addEventListener('keydown', function (e) { if (e.key === 'Escape') { menu(false); $$('.dd.open').forEach(function (x) { x.classList.remove('open'); }); } });
+    D.addEventListener('click', closeDD);
+    D.addEventListener('keydown', function (e) { if (e.key === 'Escape') { menu(false); closeDD(); } });
     $$('a[href^="#"]').forEach(function (a) {
       a.addEventListener('click', function (e) {
         var id = a.getAttribute('href'); if (id.length < 2) return;
         var t = id === '#home' ? 0 : $(id); if (t === null) return;
         e.preventDefault(); menu(false);
-        goTo(t, id === '#home' ? undefined : { offset: 0, duration: 1.6, easing: function (x) { return 1 - Math.pow(1 - x, 4); } });
+        goTo(t, id === '#home' ? undefined : (lenis ? { offset: 0, duration: 1.4, easing: easeOut } : undefined));
       });
     });
+
+    /* ---------- smart snap (desktop): after scrolling stops near a section, glide it into place ---------- */
+    var pts = [], pinned = [], idle;
+    function calcPts() {
+      var y = W.scrollY, vh = W.innerHeight;
+      pts = $$('section.sec:not(.tight), footer').map(function (e) { return e.getBoundingClientRect().top + y; });
+      var how = $('#how'); if (how) pts.push(how.getBoundingClientRect().top + y);
+      pinned = [heroSec, how].filter(Boolean).map(function (e) { var t = e.getBoundingClientRect().top + y; return [t - 2, t + e.offsetHeight - vh]; });
+    }
+    function snap() {
+      if (!lenis || H.classList.contains('is-loading') || H.classList.contains('menu-open') || D.hidden) return;
+      var y = lenis.scroll, vh = W.innerHeight, best = null, bd = vh * .2;
+      for (var i = 0; i < pinned.length; i++) if (y > pinned[i][0] && y < pinned[i][1]) return; // never fight a pinned scene
+      pts.forEach(function (p) { p = Math.min(p, lenis.limit); var d = Math.abs(p - y); if (d < bd && d > 3) { bd = d; best = p; } });
+      if (best !== null) lenis.scrollTo(best, { duration: .85, easing: easeOut, lock: false });
+    }
+    if (lenis && SNAP) {
+      lenis.on('scroll', function () { clearTimeout(idle); idle = setTimeout(snap, 170); });
+    }
 
     /* ---------- cursor + spotlight + magnetic + tilt (mouse only) ---------- */
     if (fine && !reduce) {
       var cur = $('.cur'), dot = $('.cur-d'), ring = $('.cur-r'), lab = $('.cur-r span'), spot = $('.spot');
       var m = { x: innerWidth / 2, y: innerHeight / 2 }, r = { x: m.x, y: m.y }, sp = { x: m.x, y: m.y };
-      gsap.set([dot, ring], { x: m.x, y: m.y });
+      var qdx = gsap.quickSetter(dot, 'x', 'px'), qdy = gsap.quickSetter(dot, 'y', 'px');
+      var qrx = gsap.quickSetter(ring, 'x', 'px'), qry = gsap.quickSetter(ring, 'y', 'px');
+      var qsx = gsap.quickSetter(spot, 'x', 'px'), qsy = gsap.quickSetter(spot, 'y', 'px');
+      qdx(m.x); qdy(m.y); qrx(r.x); qry(r.y); qsx(sp.x); qsy(sp.y);
       D.addEventListener('mousemove', function (e) {
         m.x = e.clientX; m.y = e.clientY;
         cur.classList.remove('is-hide');
         if (hero) { hero.pointer.x = (e.clientX / innerWidth) * 2 - 1; hero.pointer.y = (e.clientY / innerHeight) * 2 - 1; }
       }, { passive: true });
-      D.documentElement.addEventListener('mouseleave', function () { cur.classList.add('is-hide'); });
+      H.addEventListener('mouseleave', function () { cur.classList.add('is-hide'); });
       D.addEventListener('mousedown', function () { gsap.to(ring, { scale: .8, duration: .2 }); });
       D.addEventListener('mouseup', function () { gsap.to(ring, { scale: 1, duration: .4, ease: 'back.out(3)' }); });
       gsap.ticker.add(function () {
+        qdx(m.x); qdy(m.y);
+        if (Math.abs(m.x - r.x) + Math.abs(m.y - r.y) + Math.abs(m.x - sp.x) + Math.abs(m.y - sp.y) < .4) return;
         r.x += (m.x - r.x) * .17; r.y += (m.y - r.y) * .17;
-        sp.x += (m.x - sp.x) * .07; sp.y += (m.y - sp.y) * .07;
-        gsap.set(dot, { x: m.x, y: m.y });
-        gsap.set(ring, { x: r.x, y: r.y });
-        H.style.setProperty('--mx', sp.x + 'px'); H.style.setProperty('--my', sp.y + 'px');
+        sp.x += (m.x - sp.x) * .08; sp.y += (m.y - sp.y) * .08;
+        qrx(r.x); qry(r.y); qsx(sp.x); qsy(sp.y);
       });
       D.addEventListener('mouseover', function (e) {
         var t = e.target.closest ? e.target.closest('[data-cur],a,button,summary,input,textarea') : null;
@@ -290,19 +323,19 @@
         var qx = gsap.quickTo(el, 'x', { duration: .6, ease: 'elastic.out(1,.5)' }), qy = gsap.quickTo(el, 'y', { duration: .6, ease: 'elastic.out(1,.5)' });
         el.addEventListener('mousemove', function (e) {
           var b = el.getBoundingClientRect();
-          qx((e.clientX - b.left - b.width / 2) * .32); qy((e.clientY - b.top - b.height / 2) * .32);
+          qx((e.clientX - b.left - b.width / 2) * .28); qy((e.clientY - b.top - b.height / 2) * .28);
         });
         el.addEventListener('mouseleave', function () { qx(0); qy(0); });
       });
 
       $$('.spot-c').forEach(function (el) {
-        var tilt = el.classList.contains('tilt') || el.classList.contains('pc');
+        var tilt = el.classList.contains('tilt');
         var rx = tilt && gsap.quickTo(el, 'rotationX', { duration: .5, ease: 'power3' }), ry = tilt && gsap.quickTo(el, 'rotationY', { duration: .5, ease: 'power3' });
         if (tilt) gsap.set(el, { transformPerspective: 900 });
         el.addEventListener('mousemove', function (e) {
           var b = el.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height;
           el.style.setProperty('--px', (x * 100) + '%'); el.style.setProperty('--py', (y * 100) + '%');
-          if (tilt) { ry((x - .5) * 9); rx(-(y - .5) * 9); }
+          if (tilt) { ry((x - .5) * 5); rx(-(y - .5) * 5); }
         });
         el.addEventListener('mouseleave', function () { if (tilt) { ry(0); rx(0); } });
       });
@@ -323,78 +356,144 @@
     }
 
     /* ---------- frame players: product turntables + scroll sequence ---------- */
-    // one sprite sheet per product / film part keeps the repo to a few flat files
+    // one sprite sheet per product / film part keeps the repo to a few flat files.
+    // Sheets are decoded off the main thread, loaded when near the screen and released when far away.
     function loadSheet(src, done) {
-      var im = new Image(); im.decoding = 'async';
-      im.onload = function () { if (done) done(im); }; im.src = src; return im;
+      var im = new Image(); im.decoding = 'async'; im.src = src;
+      if (im.decode) im.decode().then(function () { done(im); }, noop); else im.onload = function () { done(im); };
+      return im;
     }
 
+    // Turntables never spin on their own. Mouse: move across the card. Touch: drag sideways (with inertia).
     $$('canvas.turn').forEach(function (cv) {
       var n = parseInt(cv.getAttribute('data-n'), 10) || 16, kind = cv.getAttribute('data-kind');
-      var ctx = cv.getContext('2d'), sheet = null, a = 0, target = null, vis = false, hov = false, drawn = -1, card = cv.closest('.pc');
+      var card = cv.closest('.pc'), box = cv.parentNode, ctx = cv.getContext('2d');
+      var sheet = null, loading = false, vis = false, key = '';
+      var a = parseFloat(cv.getAttribute('data-a')) || 0, goal = a, v = 0, hov = false, x0 = 0, base = 0, drag = null, moved = 0, lastMove = 0;
+
       function draw() {
-        var i = ((Math.round(a) % n) + n) % n;
-        if (!sheet || !sheet.naturalWidth || i === drawn) return;
+        if (!sheet) return;
+        var f = ((a % n) + n) % n, i0 = Math.floor(f), fr = f - i0, i1 = (i0 + 1) % n, k = i0 + ':' + Math.round(fr * 24);
+        if (k === key) return; key = k;
         var cw = sheet.naturalWidth / 4, ch = sheet.naturalHeight / Math.ceil(n / 4);
         if (cv.width !== cw) { cv.width = cw; cv.height = ch; }
-        ctx.drawImage(sheet, (i % 4) * cw, Math.floor(i / 4) * ch, cw, ch, 0, 0, cw, ch); drawn = i;
+        ctx.globalAlpha = 1; ctx.drawImage(sheet, (i0 % 4) * cw, ((i0 / 4) | 0) * ch, cw, ch, 0, 0, cw, ch);
+        if (fr > .04) { ctx.globalAlpha = fr; ctx.drawImage(sheet, (i1 % 4) * cw, ((i1 / 4) | 0) * ch, cw, ch, 0, 0, cw, ch); ctx.globalAlpha = 1; }
+        cv.classList.add('rdy');
       }
-      new IntersectionObserver(function (es) {
-        vis = es[0].isIntersecting;
-        if (vis && !sheet) sheet = loadSheet('turn-' + kind + '.webp', function () { drawn = -1; draw(); });
-      }, { rootMargin: '300px' }).observe(cv);
-      card.addEventListener('mousemove', function (e) {
-        var b = card.getBoundingClientRect(); hov = true; target = ((e.clientX - b.left) / b.width) * n * 1.4;
+      function load() {
+        if (sheet || loading) return; loading = true;
+        loadSheet('turn-' + kind + '.webp', function (im) {
+          loading = false; sheet = im; key = ''; draw();
+          if (!vis) sheet = null; // finished after it scrolled away: keep the picture, drop the memory
+        });
+      }
+      new IntersectionObserver(function (es) { vis = es[es.length - 1].isIntersecting; if (vis) load(); }, { rootMargin: '500px' }).observe(cv);
+      new IntersectionObserver(function (es) { if (!es[es.length - 1].isIntersecting && !loading) { sheet = null; key = ''; } }, { rootMargin: '2200px' }).observe(cv);
+
+      box.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'mouse') return; hov = true; x0 = e.clientX; base = a; goal = a; });
+      box.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') hov = false; });
+      box.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'mouse') return;
+        drag = { x: e.clientX, a: a, px: e.clientX, t: performance.now() }; v = 0; moved = 0;
+        try { box.setPointerCapture(e.pointerId); } catch (x) {}
       });
-      card.addEventListener('mouseleave', function () { hov = false; target = null; });
-      var s0 = Math.random() * n; a = s0;
+      box.addEventListener('pointermove', function (e) {
+        var w = box.clientWidth || 300;
+        if (e.pointerType === 'mouse') { if (hov) { goal = base + ((e.clientX - x0) / w) * n; lastMove = performance.now(); } return; }
+        if (!drag) return;
+        var now = performance.now(), prevA = a;
+        moved = Math.max(moved, Math.abs(e.clientX - drag.x));
+        a = drag.a - ((e.clientX - drag.x) / w) * n * 1.1; goal = a;
+        var dt = Math.max(1, now - drag.t) / 16.7; v = v * .5 + ((a - prevA) / dt) * .5;
+        drag.t = now; lastMove = now;
+      });
+      function release() { drag = null; }
+      box.addEventListener('pointerup', release); box.addEventListener('pointercancel', function () { release(); v = 0; });
+      card.addEventListener('click', function (e) { if (moved > 8) { e.preventDefault(); e.stopPropagation(); } moved = 0; }, true);
+
       gsap.ticker.add(function (t, dt) {
         if (!vis || !sheet) return;
-        if (hov && target !== null) {
-          var d = ((target - a + n * 1.5) % n) - n / 2; // shortest way round
-          a += d * .12;
-        } else if (!reduce) a += dt / 1000 * 2.6;
+        var k = Math.min(dt / 16.7, 3);
+        var idleMs = performance.now() - lastMove;
+        if (drag) { /* finger is steering */ }
+        else if (Math.abs(v) > .004) { a += v * k; goal = a; v *= Math.pow(.93, k); lastMove = performance.now(); }
+        else if (hov && idleMs < 140) a += (goal - a) * (1 - Math.pow(1 - .13, k));
+        else { var r = Math.round(a); if (Math.abs(r - a) > .002) a += (r - a) * (1 - Math.pow(1 - .16, k)); } // settle on a sharp frame
         draw();
       });
     });
 
-    var sc = $('#seqc');
+    var sc = $('#seqc'), seqFit = noop;
     if (sc) {
-      var N = 24, sctx = sc.getContext('2d'), sheets = null, cp = 0, tp = 0, sdrawn = -1;
+      var N = 24, sctx = sc.getContext('2d'), sheets = null, sLoading = false, sVis = false, cp = 0, tp = 0, skey = '';
       var steps = $$('.seq-steps li'), prog = $('.seq-prog i'), cur0 = -1;
+      var progSet = gsap.quickSetter(prog, 'scaleY');
       gsap.set(prog, { scaleY: 0, transformOrigin: 'top' });
-      function sdraw() {
-        var i = clamp(Math.round(cp * (N - 1)), 0, N - 1), im = sheets && sheets[i < 12 ? 0 : 1], j = i % 12;
-        if (!im || !im.naturalWidth || i === sdrawn) return;
-        var fw = im.naturalWidth / 4, fh = im.naturalHeight / 3;
-        var cw = sc.width, ch = sc.height, s = Math.max(cw / fw, ch / fh), w = fw * s, h = fh * s;
-        sctx.drawImage(im, (j % 4) * fw, Math.floor(j / 4) * fh, fw, fh, (cw - w) / 2, (ch - h) / 2, w, h); sdrawn = i;
+      function put(i, alpha) {
+        var im = sheets && sheets[i < 12 ? 0 : 1];
+        if (!im || !im.naturalWidth) return false;
+        var j = i % 12, fw = im.naturalWidth / 4, fh = im.naturalHeight / 3, cw = sc.width, ch = sc.height;
+        var s = Math.max(cw / fw, ch / fh), w = fw * s, h = fh * s;
+        sctx.globalAlpha = alpha;
+        sctx.drawImage(im, (j % 4) * fw, ((j / 4) | 0) * fh, fw, fh, (cw - w) / 2, (ch - h) / 2, w, h);
+        return true;
       }
-      function sfit() { var d = Math.min(devicePixelRatio || 1, 1.5); sc.width = Math.round(sc.clientWidth * d) || 1280; sc.height = Math.round(sc.clientHeight * d) || 720; sdrawn = -1; sdraw(); }
-      function sload() { if (!sheets) { sheets = [loadSheet('seq-a.webp', sfit), loadSheet('seq-b.webp', sfit)]; } }
-      new IntersectionObserver(function (es) { if (es[0].isIntersecting) sload(); }, { rootMargin: '1200px' }).observe(sc);
-      W.addEventListener('resize', sfit);
+      function sdraw() {
+        var f = clamp(cp, 0, 1) * (N - 1), i0 = Math.floor(f), i1 = Math.min(N - 1, i0 + 1), fr = f - i0;
+        var k = i0 + ':' + Math.round(fr * 24) + ':' + sc.width;
+        if (k === skey) return;
+        if (!put(i0, 1)) return;
+        if (fr > .04 && i1 !== i0) put(i1, fr); // blend into the next frame: no stepping
+        sctx.globalAlpha = 1; skey = k; sc.classList.add('rdy');
+      }
+      function sfit() {
+        var d = Math.min(devicePixelRatio || 1, 1.5), w = Math.round(sc.clientWidth * d) || 1280, h = Math.round(sc.clientHeight * d) || 720;
+        if (w === sc.width && h === sc.height) return;
+        sc.width = w; sc.height = h; skey = ''; sdraw();
+      }
+      function sload() {
+        if (sheets || sLoading) return; sLoading = true;
+        var got = 0, list = [];
+        list = ['seq-a.webp', 'seq-b.webp'].map(function (src) {
+          return loadSheet(src, function () { if (++got === 2) { sLoading = false; sheets = list; sfit(); skey = ''; sdraw(); } });
+        });
+      }
+      new IntersectionObserver(function (es) { sVis = es[es.length - 1].isIntersecting; if (sVis) sload(); }, { rootMargin: '1400px' }).observe(sc);
+      new IntersectionObserver(function (es) { if (!es[es.length - 1].isIntersecting && !sLoading) { sheets = null; skey = ''; } }, { rootMargin: '3600px' }).observe(sc);
+      seqFit = sfit; sfit();
       ScrollTrigger.create({
         trigger: '#how', start: 'top top', end: 'bottom bottom', scrub: true,
         onUpdate: function (s) {
-          tp = s.progress;
-          gsap.set(prog, { scaleY: tp });
+          tp = s.progress; progSet(tp);
           var k = Math.min(3, Math.floor(tp * 4));
           if (k !== cur0) {
             steps.forEach(function (li, i) {
-              gsap.to(li, { opacity: i === k ? 1 : 0, y: i === k ? 0 : (i < k ? -24 : 24), duration: .6, ease: 'power3.out', overwrite: true });
+              gsap.to(li, { opacity: i === k ? 1 : 0, y: i === k ? 0 : (i < k ? -18 : 18), duration: .55, ease: 'power3.out', overwrite: true });
             });
             cur0 = k;
           }
         }
       });
-      gsap.ticker.add(function () { cp += (tp - cp) * .14; sdraw(); });
+      var tpSeen = -1, tpAt = 0;
+      gsap.ticker.add(function () {
+        if (!sVis || !sheets) return;
+        var now = performance.now(), goal = tp;
+        if (tp !== tpSeen) { tpSeen = tp; tpAt = now; }
+        else if (now - tpAt > 160) goal = Math.round(tp * (N - 1)) / (N - 1); // scrolling stopped: land on a sharp frame
+        cp += (goal - cp) * .14; if (Math.abs(goal - cp) < .0004) cp = goal;
+        sdraw();
+      });
     }
 
     /* ---------- finishing ---------- */
-    W.addEventListener('load', function () { ScrollTrigger.refresh(); });
-    var rz; W.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(ScrollTrigger.refresh, 200); });
-    // keep the 3D hero paused while the loader is on top (cheap) is handled inside hero3d via IntersectionObserver
+    calcPts();
+    W.addEventListener('load', function () { ScrollTrigger.refresh(); calcPts(); });
+    var rz, lastW = W.innerWidth;
+    W.addEventListener('resize', function () { // width changes only: ignores the phone address bar
+      if (W.innerWidth === lastW) return; lastW = W.innerWidth;
+      clearTimeout(rz); rz = setTimeout(function () { ScrollTrigger.refresh(); calcPts(); seqFit(); }, 250);
+    });
   }
 
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot); else boot();
